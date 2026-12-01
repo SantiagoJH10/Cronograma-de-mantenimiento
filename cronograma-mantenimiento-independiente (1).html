@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cronograma de mantenimiento por servicio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f3f6f7;--fg:#17242b;--mut:#587079;--card:#fff;--bd:#d3dde1;--acc:#0a6e78;--accfg:#fff;--warn:#fff4d6;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181c;--fg:#e6eef0;--mut:#93a8af;--card:#192328;--bd:#2c3b42;--acc:#4cc2cf;--accfg:#06262b;--warn:#3a3217;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181c;--fg:#e6eef0;--mut:#93a8af;--card:#192328;--bd:#2c3b42;--acc:#4cc2cf;--accfg:#06262b;--warn:#3a3217;color-scheme:dark}
+*,*:before,*:after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;gap:12px;align-items:baseline;justify-content:space-between}
+.card h2 span{font-weight:400;font-size:13px}
+.card h2 a{color:var(--acc);cursor:pointer;margin-left:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;user-select:none}
+.chips label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.chips small{color:var(--mut)}
+.btn{background:var(--acc);color:var(--accfg);border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=file]{font:inherit;max-width:100%}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.err{background:#fde4e4;color:#7a1212;border-radius:8px;padding:10px 12px;margin-top:10px}
+.note{background:var(--warn);border-radius:8px;padding:10px 12px;margin:10px 0 0;font-size:13px}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0 0;padding-left:20px;font-size:13px}
+.paper{background:#fff;color:#000;border:1px solid var(--bd);border-radius:6px;padding:16px;overflow-x:auto}
+.paper h3{margin:0;font-size:15px;text-align:center}
+.paper .meta{margin:6px 0 10px;font-size:12px;text-align:center}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid #444;padding:4px 6px;text-align:center}
+thead th{background:#e9eef0}
+td.code{white-space:nowrap;font-weight:600}
+td.nm{text-align:left}
+tr.sv td{background:#d9e2e5;font-weight:700;text-align:left;font-size:13px}
+td.pend{background:#92d050;font-weight:700}
+td.ext{background:#00b0f0;font-weight:700}
+td.rev{background:#ff9d9d;font-weight:700}
+td.done{background:#fff9b0;color:#555}
+td.blank{min-width:90px}
+td.blank.s,th.s{min-width:0;width:44px;padding:4px 2px;font-size:11px}
+td.nm{min-width:150px}
+tr.tot td{font-weight:700;background:#e9eef0}
+tr.sub td{font-weight:600;background:#f2f6f7}
+.chips+details,#moved details{margin-top:10px;font-size:13px}
+.btn2{background:transparent;color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+.btn2.sm{padding:4px 10px;font-size:13px}
+input[type=search]{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);flex:1;min-width:220px}
+#hits{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+td.x{border:0;padding:0 0 0 4px;width:28px}
+button.rm{border:0;background:none;color:#b00020;cursor:pointer;font-size:15px;padding:2px 6px}
+td[contenteditable]:hover{background-image:linear-gradient(rgba(10,110,120,.10),rgba(10,110,120,.10))}
+td[contenteditable]:focus{outline:2px solid #0a6e78;outline-offset:-2px}
+@page{size:portrait;margin:10mm}
+@media print{
+ body{background:#fff}
+ .noprint{display:none!important}
+ main{padding:0;max-width:none}
+ .paper{border:0;padding:0;overflow:visible}
+ table{font-size:9px;table-layout:fixed;width:100%}
+ th,td{padding:2px 3px;overflow-wrap:anywhere}
+ td.nm,td.blank,td.blank.s{min-width:0}
+ th.cd{width:76px}th.mo{width:31px}th.s{width:36px}th.ob{width:70px}
+ th .f{display:none}th .a{display:inline}
+ td.code{white-space:normal}
+ thead{display:table-header-group}
+ tfoot{display:table-row-group}
+ tr{break-inside:avoid}
+ td,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+th .a{display:none}
+</style>
+</head>
+<body>
+<main>
+<div class="noprint">
+ <h1>Cronograma de mantenimiento por servicio</h1>
+ <p class="sub">Suba el cronograma, elija servicios y meses, e imprima solo los equipos con preventivo pendiente.</p>
+
+ <div class="card">
+  <h2>1. Cronograma (.xlsx)</h2>
+  <div class="row">
+   <input type="file" id="file" accept=".xlsx,.xlsm">
+   <select id="sheet" hidden></select><button class="btn2" id="spb" hidden>Cargar desde SharePoint</button>
+  </div>
+  <div id="st" class="sub" style="margin:10px 0 0"></div><div id="err"></div>
+ </div>
+
+ <div id="opts" hidden>
+  <div class="card"><h2>2. Servicios <span><a id="sAll">Todos</a><a id="sNone">Ninguno</a></span></h2><div class="chips" id="svc"></div></div>
+  <div class="card"><h2>3. Meses <span><a id="mAll">Todos</a><a id="mNone">Ninguno</a></span></h2><div class="chips" id="mon"></div></div>
+  <div class="card">
+   <h2>4. Opciones</h2>
+   <label><input type="checkbox" id="ext"> Incluir también mantenimientos externos programados (PE) que no estén ejecutados (EE)</label>
+  </div>
+  <div class="card" id="edit" hidden>
+   <h2>5. Ajustes antes de descargar</h2>
+   <p class="sub" style="margin:0 0 10px">En la hoja de abajo haga clic sobre cualquier texto para corregirlo y use ✕ para quitar un equipo. Si cambia servicios o meses, se conservan sus correcciones.</p>
+   <div class="row"><input type="search" id="q" placeholder="Buscar un equipo por código o nombre para añadirlo…"><button class="btn2" id="manBtn">Añadir fila en blanco</button></div>
+   <div id="hits"></div><div id="restore"></div>
+  </div>
+  <div class="row" style="margin-bottom:14px" id="dl"><button class="btn" id="dx">Descargar Excel</button><button class="btn" id="dp">Descargar PDF</button><span id="dmsg" class="sub" style="margin:0"></span></div>
+  <div class="row" style="margin-bottom:14px"><button class="btn2" id="print">Imprimir / Guardar PDF</button><span id="sum" class="sub" style="margin:0"></span></div>
+  <div id="skip"></div>
+ </div>
+</div>
+<div id="out"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const MONTHS=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const dec=s=>s.replace(/&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos);/g,(m,e)=>e==="amp"?"&":e==="lt"?"<":e==="gt"?">":e==="quot"?'"':e==="apos"?"'":String.fromCodePoint(e[1]==="x"||e[1]==="X"?parseInt(e.slice(2),16):parseInt(e.slice(1),10)));
+const at=(s,n)=>{const m=s.match(new RegExp("(?:^|\\s)"+n+'="([^"]*)"'));return m?dec(m[1]):"";};
+const colNum=ref=>{let n=0;for(const ch of ref.replace(/\d+/g,""))n=n*26+ch.charCodeAt(0)-64;return n;};
+// Abre el .xlsx sin cargar los estilos (que pesan varios MB): solo lista de hojas y textos compartidos
+async function openBook(buf){
+ const zip=await JSZip.loadAsync(buf);
+ const wbx=await zip.file("xl/workbook.xml").async("string");
+ const rel=await zip.file("xl/_rels/workbook.xml.rels").async("string");
+ const rmap={};
+ for(const m of rel.matchAll(/<Relationship\b[^>]*>/g)){const tg=at(m[0],"Target"),id=at(m[0],"Id");if(id&&tg)rmap[id]=tg.startsWith("/")?tg.slice(1):"xl/"+tg;}
+ const sheets=[];
+ for(const m of wbx.matchAll(/<sheet\b[^>]*>/g)){
+  const path=rmap[at(m[0],"r:id")];
+  if(path)sheets.push({name:at(m[0],"name"),path,visible:at(m[0],"state")!=="hidden"&&at(m[0],"state")!=="veryHidden"});
+ }
+ const ss=[],f=zip.file("xl/sharedStrings.xml");
+ if(f){
+  const x=await f.async("string");
+  for(const m of x.matchAll(/<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g)){
+   const body=(m[1]||"").replace(/<rPh\b[\s\S]*?<\/rPh>/g,"");let t="";
+   for(const k of body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g))t+=k[1];
+   ss.push(dec(t));
+  }
+ }
+ return{zip,ss,sheets};
+}
+// Lee solo las columnas A a O de una hoja: Map fila -> arreglo de textos por columna
+async function readSheet(bk,name){
+ const sh=bk.sheets.find(s=>s.name===name);
+ const x=await bk.zip.file(sh.path).async("string");
+ const g=new Map();let m;
+ const rowRe=/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g;
+ while((m=rowRe.exec(x))){
+  if(!m[2])continue;
+  const r=+at(m[1],"r"),arr=[];let c;
+  const cRe=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+  while((c=cRe.exec(m[2]))){
+   const col=colNum(at(c[1],"r"));
+   if(col>15)break;
+   if(!c[2])continue;
+   const t=at(c[1],"t");let v="";
+   if(t==="inlineStr")v=dec((c[2].match(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/)||[0,""])[1]);
+   else{const vv=c[2].match(/<v>([\s\S]*?)<\/v>/);if(vv)v=t==="s"?(bk.ss[+vv[1]]||""):dec(vv[1]);}
+   v=String(v).replace(/\s+/g," ").trim();
+   if(v)arr[col]=v;
+  }
+  g.set(r,arr);
+ }
+ return g;
+}
+// Fila P: "int" programado interno, "ext" externo (PE), "otro" cualquier otra marca (se conserva para revisión)
+function prog(t){
+ const u=(t||"").toUpperCase();
+ if(!u)return"";
+ if(u==="P")return"int";
+ if(u==="PE")return"ext";
+ return"otro";
+}
+// Fila E: ejecutado si el texto empieza por E o X (EJ, EJL, EA, EAG, EE, X, XE…)
+const done=t=>/^(E|X)/i.test(t||"");
+function parseSheet(g){
+ const get=(r,c)=>{const a=g.get(r);return(a&&a[c])||"";};
+ let maxR=0;for(const k of g.keys())if(k>maxR)maxR=k;
+ let hdr=0,mc={};
+ for(let r=1;r<=40&&!hdr;r++){
+  const tmp={};
+  for(let c=1;c<=15;c++){const i=MONTHS.findIndex(x=>x.toLowerCase()===get(r,c).toLowerCase());if(i>=0)tmp[i]=c;}
+  if(Object.keys(tmp).length>=6){hdr=r;mc=tmp;}
+ }
+ if(!hdr)throw new Error("Esta hoja no parece un cronograma: no encontré la fila con los meses (Enero, Febrero…). Elija otra hoja.");
+ let title="PLAN ANUAL DE MANTENIMIENTO PREVENTIVO",year="";
+ for(let r=1;r<=hdr;r++)for(let c=1;c<=15;c++){
+  const t=get(r,c);
+  if(/plan anual/i.test(t))title=t;
+  const y=t.match(/a[ñn]o\s*(\d{4})/i);if(y)year=y[1];
+ }
+ const services=[];let cur=null;
+ for(let r=hdr+1;r<=maxR;r++){
+  const a=get(r,1),b=get(r,2),c3=get(r,3).toUpperCase();
+  if(c3==="P"&&a){
+   if(!cur){cur={name:"(Sin servicio)",items:[]};services.push(cur);}
+   const m={};
+   for(const i in mc)m[i]={p:prog(get(r,mc[i])),pt:get(r,mc[i]),d:done(get(r+1,mc[i])),et:get(r+1,mc[i])};
+   cur.items.push({code:a,name:b||"(sin nombre)",m});
+   r++;continue;
+  }
+  // título de servicio: texto en la columna A, sin nombre de equipo en B y sin P/E en C
+  if(a&&!b&&c3!=="P"&&c3!=="E"&&!/^(c[oó]digo|nombre del equipo|semana|a[ñn]o)/i.test(a)&&!/^\d+$/.test(a)){
+   cur={name:a,items:[]};services.push(cur);
+  }
+ }
+ return{title,year,services:services.filter(s=>s.items.length)};
+}
+// ---- Servicios por código de inventario ----
+const NORM=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim().toUpperCase();
+const HEAD=new Map([["LABORATORIO","Laboratorio"],["LABORATORIO DE PATOLOGIAS","Laboratorio de patologías"],["5 NORTE","5 Norte"],["HOSPITALIZACION 5 SUR","5 Sur"],["HOSPITALIZACION 6 PISO","6 Piso"],["QUIROFANO","Quirófano"],["4 NORTE","4 Norte"],["HOSPITALIZACION 4 SUR","4 Sur"],["CENTRAL DE ESTERILIZACION","Central de esterilización"],["URGENCIAS","Urgencias"],["HOSPITALIZACION 3 SUR","3 Sur"],["HOSPITALIZACION 2 SUR","2 Sur"],["GINECOBSTETRICIA","Gineco"],["CENTRO AMBULATORIO","Centro ambulatorio"],["CENTRAL DE MEZCLAS","Central de mezclas"],["CENTRAL DE GASES","Central de gases"],["FARMACIA","Farmacia"],["RECEPCION TECNICA","Recepción técnica"],["LOGISTICA","Logística"],["TICS","Tics"],["3 NORTE","3 Norte"],["UCI","UCI"],["NEONATOS","Neonatos"],["LACTARIO","Lactario"],["UNIDAD CARDIONEUROVASCULAR - HEMODINAMIA","Hemodinamia"],["RADIOTERAPIA","Radioterapia"],["IMAGENES DIAGNOSTICAS","Imágenes"],["SALA DE SIMULACION","Sala de simulación"],["COORDINACION DE ENFERMERIA","Coordinación de enfermería"],["INFECTOLOGIA","Infectología"],["EPIDEMIOLOGIA","Epidemiología"],["SALA AZUL 3 PISO","Sala azul 3 piso"],["HOSPITAL DIA 5 PISO","Hospital día 5 piso"],["QUIMIOTERAPIA","Quimioterapia"],["BIOMEDICA","Biomédica"],["SAN ISIDRO","San Isidro"]]);
+// Prefijo del código de inventario (B + 3 dígitos) -> servicio dueño. B017, B022 y B024 se comparten entre varios servicios y se dejan por el título de la hoja.
+const PFX={B001:"Urgencias",B002:"Gineco",B003:"Neonatos",B004:"2 Sur",B006:"4 Sur",B007:"4 Norte",B008:"5 Sur",B009:"5 Norte",B010:"UCI",B011:"3 Norte",B012:"Quirófano",B013:"Centro ambulatorio",B014:"Imágenes",B015:"Laboratorio",B016:"Central de esterilización",B019:"Lactario",B025:"Logística",B029:"Tics",B030:"3 Sur",B062:"Hemodinamia",B067:"Quimioterapia",B068:"Radioterapia",B070:"Atención domiciliaria",B071:"Coordinación de enfermería",B100:"Recepción técnica",B159:"Hospital día 5 piso",B160:"6 Piso",B163:"Radiofarmacia",B168:"Laboratorio de patologías",B173:"Sala azul 3 piso"};
+const ORDER=["Laboratorio","5 Norte","5 Sur","Quirófano","4 Sur","Central de esterilización","Urgencias","Atención domiciliaria","3 Sur","2 Sur","Gineco","Centro ambulatorio","Central de mezclas","Central de gases","Farmacia","Recepción técnica","Logística","Tics","3 Norte","UCI","Neonatos","Lactario","Hemodinamia","Radiofarmacia","Imágenes","Sala de simulación","Coordinación de enfermería","Centro de investigación clínica","Infectología","Epidemiología","Sala azul 3 piso","Hospital día 5 piso","Quimioterapia","Biomédica","San Isidro"];
+// Reagrupa todos los equipos por su código de inventario (San Isidro se conserva por el título porque es otra sede)
+function regroup(D){
+ const map=new Map(),moved=[];
+ for(const s of D.services){
+  const own=HEAD.get(NORM(s.name))||s.name;
+  for(const it of s.items){
+   const m=it.code.toUpperCase().match(/^B\d{3}/);
+   const svc=(own!=="San Isidro"&&m&&PFX[m[0]])||own;
+   if(svc!==own)moved.push({code:it.code,name:it.name,from:own,to:svc});
+   if(!map.has(svc))map.set(svc,[]);
+   map.get(svc).push(it);
+  }
+ }
+ const names=[...ORDER.filter(n=>map.has(n)),...[...map.keys()].filter(n=>!ORDER.includes(n))];
+ return{title:D.title,year:D.year,moved,services:names.map(n=>({name:n,items:map.get(n)}))};
+}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let BK=null,D=null,CACHE={},DL=null,REM=new Set(),ADD=new Set(),MAN=[],EDITS={},MID=0;
+const FILL={pend:"92D050",ext:"00B0F0",rev:"FF9D9D",done:"FFF9B0"};
+const cellCls=t=>!t?"":/^✓/.test(t)?"done":/^PE(\s|$)/i.test(t)?"ext":/^P(\s|$)/i.test(t)?"pend":"rev";
+const slug=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,30);
+const LIB={};
+const lib=u=>LIB[u]||(LIB[u]=new Promise((res,rej)=>{const s=document.createElement("script");s.src=u;s.onload=()=>res();s.onerror=()=>rej(new Error("No pude cargar un componente de descarga"));document.head.appendChild(s);}).catch(e=>{delete LIB[u];throw e;}));
+const libAny=async us=>{let err;for(const u of us){try{return await lib(u);}catch(e){err=e;}}throw err;};
+
+function model(){
+ const sv=[...document.querySelectorAll(".svc:checked")].map(x=>+x.value);
+ const ms=[...document.querySelectorAll(".mon:checked")].map(x=>+x.value).sort((a,b)=>a-b);
+ const ext=$("ext").checked;
+ const M={sv,ms,rows:[],skipped:[],pend:0,head:["Código activo","Equipo",...ms.map(m=>MONTHS[m]),"Calibración","Ejecutado","Observaciones"]};
+ if(!sv.length||!ms.length)return M;
+ const ov=(k,c,d)=>EDITS[k+"|"+c]!==undefined?EDITS[k+"|"+c]:d;
+ const mk=(key,code,name,cells)=>({key,code:ov(key,"code",code),name:ov(key,"name",name),cells:cells.map((t,i)=>ov(key,ms[i],t)),f1:ov(key,"f1",""),f2:ov(key,"f2",""),f3:ov(key,"f3","")});
+ const tally=rows=>{const b=ms.map(()=>0);let eq=0;for(const r of rows){let any=false;r.cells.forEach((t,i)=>{if(t&&!/^✓/.test(t)){b[i]++;any=true;}});if(any)eq++;}return{byMonth:b,eq,total:b.reduce((a,c)=>a+c,0)};};
+ const sub=(name,rows)=>({sub:name,...tally(rows)});
+ const ids=new Set(sv);ADD.forEach(k=>ids.add(+k.split(":")[0]));
+ for(const si of [...ids].sort((a,b)=>a-b)){
+  const s=D.services[si],rows=[];
+  s.items.forEach((it,ii)=>{
+   const key=si+":"+ii;if(REM.has(key))return;
+   let need=false;const dm=[];
+   const cells=ms.map(m=>{
+    const x=it.m[m];
+    if(!x||!x.p||(x.p==="ext"&&!ext))return"";
+    if(x.d){dm.push(MONTHS[m]);return"✓ "+x.et;}
+    need=true;const extra=x.et?" ("+x.et+")":"";
+    return x.p==="int"?"P"+extra:x.p==="ext"?"PE"+extra:x.pt+extra;
+   });
+   const own=need&&sv.includes(si);
+   if(own)M.pend++;
+   if(own||ADD.has(key))rows.push(mk(key,it.code,it.name,cells));
+   else if(dm.length&&sv.includes(si))M.skipped.push({key,t:`${s.name}: ${it.code} ${it.name} (${dm.join(", ")})`});
+  });
+  if(rows.length){M.rows.push({sv:s.name});M.rows.push(...rows);M.rows.push(sub(s.name,rows));}
+ }
+ if(MAN.length){M.rows.push({sv:"Añadidos manualmente"});const mr=MAN.map(id=>mk("m"+id,"","",ms.map(()=>"")));M.rows.push(...mr,sub("Añadidos manualmente",mr));}
+ Object.assign(M,tally(M.rows.filter(r=>!r.sv&&r.sub===undefined)));
+ const names=sv.map(i=>D.services[i].name);
+ M.title=D.title+(D.year?" — "+D.year:"");
+ M.meta="Servicio(s): "+names.join(", ")+"  |  Meses: "+ms.map(m=>MONTHS[m]).join(", ");
+ M.file="Cronograma_"+(names.length===1?slug(names[0]):names.length+"_servicios")+"_"+ms.map(m=>MONTHS[m].slice(0,3)).join("-");
+ return M;
+}
+const ed=(k,c)=>`contenteditable="true" data-k="${k}" data-c="${c}"`;
+function render(){
+ const M=model();
+ if(!M.sv.length||!M.ms.length){$("out").innerHTML="";$("sum").textContent="Elija al menos un servicio y un mes.";$("skip").innerHTML="";$("edit").hidden=true;return;}
+ $("edit").hidden=false;
+ const n=M.head.length;
+ const subHtml=r=>`<tr class="sub"><td colspan="2" style="text-align:right">Pendientes de ${esc(r.sub)}</td>${r.byMonth.map(c=>`<td class="sc">${c}</td>`).join("")}<td colspan="3" class="st">${r.total} en ${r.eq} equipos</td><td class="noprint"></td></tr>`;
+ const body=M.rows.map(r=>r.sv?`<tr class="sv"><td colspan="${n+1}">${esc(r.sv)}</td></tr>`:r.sub!==undefined?subHtml(r):
+  `<tr><td class="code" ${ed(r.key,"code")}>${esc(r.code)}</td><td class="nm" ${ed(r.key,"name")}>${esc(r.name)}</td>`+
+  r.cells.map((t,i)=>`<td class="${cellCls(t)}" ${ed(r.key,M.ms[i])}>${esc(t)}</td>`).join("")+
+  `<td class="blank s" ${ed(r.key,"f1")}>${esc(r.f1)}</td><td class="blank s" ${ed(r.key,"f2")}>${esc(r.f2)}</td><td class="blank" ${ed(r.key,"f3")}>${esc(r.f3)}</td>`+
+  `<td class="noprint x"><button class="rm" data-rm="${r.key}" title="Quitar este equipo" aria-label="Quitar este equipo">✕</button></td></tr>`).join("");
+ $("out").innerHTML=`<div class="paper"><h3>${esc(M.title)}</h3><div class="meta">${esc(M.meta)}</div>
+  ${M.rows.length?`<table><thead><tr>${M.head.map((h,i)=>i<2?`<th class="${i?"eq":"cd"}">${esc(h)}</th>`:i<n-3?`<th class="mo"><span class="f">${esc(h)}</span><span class="a">${esc(h.slice(0,3))}</span></th>`:`<th class="${i===n-1?"ob":"s"}">${esc(h)}</th>`).join("")}<th class="noprint"></th></tr></thead><tbody>${body}</tbody><tfoot><tr class="tot"><td colspan="2" style="text-align:right">Total pendientes</td>${M.byMonth.map(c=>`<td data-t>${c}</td>`).join("")}<td colspan="3" id="tt">${M.total} en ${M.eq} equipos</td><td class="noprint"></td></tr></tfoot></table>`:"<p style='text-align:center'>No hay equipos pendientes para esta selección.</p>"}</div>`;
+ $("sum").textContent=`${M.pend} equipos por intervenir · ${M.skipped.length} ya ejecutados (no se imprimen)`;
+ $("skip").innerHTML=M.skipped.length?`<details class="card"><summary>Equipos programados que ya figuran como ejecutados (${M.skipped.length})</summary><ul>${M.skipped.map(x=>`<li>${esc(x.t)} <button class="btn2 sm" data-add="${x.key}">Añadir a la hoja</button></li>`).join("")}</ul></details>`:"";
+ const rem=[...REM].map(k=>{const [a,b]=k.split(":");const it=D.services[a].items[b];return`<button class="btn2 sm" data-res="${k}">↩ ${esc(it.code)}</button>`;}).join("");
+ $("restore").innerHTML=rem?`<div class="sub" style="margin:10px 0 4px">Quitados (clic para restaurar):</div><div class="chips">${rem}</div>`:"";
+}
+async function load(){
+ const name=$("sheet").value;
+ $("err").innerHTML="";$("opts").hidden=true;$("out").innerHTML="";
+ REM=new Set();ADD=new Set();MAN=[];EDITS={};
+ $("st").textContent="Leyendo la hoja “"+name+"”… puede tardar unos segundos.";
+ await new Promise(r=>setTimeout(r,30));
+ try{
+  if(!CACHE[name])CACHE[name]=regroup(parseSheet(await readSheet(BK,name)));
+  D=CACHE[name];
+  if(!D.services.length)throw new Error("No encontré equipos en esta hoja. Cada equipo debe tener su código en la columna A y las letras P y E en la columna C.");
+  $("svc").innerHTML=D.services.map((s,i)=>`<label><input type="checkbox" class="svc" value="${i}"> ${esc(s.name)} <small>${s.items.length} equipos</small></label>`).join("");
+  $("mon").innerHTML=MONTHS.map((m,i)=>`<label><input type="checkbox" class="mon" value="${i}"> ${m}</label>`).join("");
+  document.querySelectorAll(".svc,.mon,#ext").forEach(x=>x.onchange=render);
+  $("st").textContent=`Hoja “${name}”: ${D.services.length} servicios y ${D.services.reduce((a,s)=>a+s.items.length,0)} equipos leídos.`;
+  $("opts").hidden=false;render();
+ }catch(e){D=null;$("st").textContent="";$("err").innerHTML=`<div class="err">${esc(e.message)}</div>`;}
+}
+// ---- edición ----
+$("out").addEventListener("input",e=>{
+ const td=e.target.closest("td[data-k]");if(!td)return;
+ const t=td.innerText.replace(/\s+/g," ").trim();
+ EDITS[td.dataset.k+"|"+td.dataset.c]=t;
+ if(/^\d+$/.test(td.dataset.c))td.className=cellCls(t);
+ const M=model();document.querySelectorAll("td[data-t]").forEach((c,i)=>c.textContent=M.byMonth[i]);if($("tt"))$("tt").textContent=`${M.total} en ${M.eq} equipos`;
+ const subs=M.rows.filter(r=>r.sub!==undefined);document.querySelectorAll("tr.sub").forEach((tr,j)=>{const s=subs[j];if(!s)return;tr.querySelectorAll("td.sc").forEach((c,i)=>c.textContent=s.byMonth[i]);tr.querySelector(".st").textContent=`${s.total} en ${s.eq} equipos`;});
+});
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const d=b.dataset;
+ if(d.rm!==undefined){if(d.rm[0]==="m")MAN=MAN.filter(id=>"m"+id!==d.rm);else REM.add(d.rm);render();}
+ else if(d.add){ADD.add(d.add);REM.delete(d.add);render();}
+ else if(d.res){REM.delete(d.res);render();}
+});
+$("manBtn").onclick=()=>{MAN.push(++MID);render();};
+$("q").oninput=()=>{
+ const q=$("q").value.trim().toLowerCase();
+ if(!D||q.length<2){$("hits").innerHTML="";return;}
+ let h="",n=0;
+ D.services.forEach((s,si)=>s.items.forEach((it,ii)=>{
+  if(n<12&&(it.code.toLowerCase().includes(q)||it.name.toLowerCase().includes(q))){n++;h+=`<button class="btn2 sm" data-add="${si}:${ii}">+ ${esc(it.code)} · ${esc(it.name)} <small>(${esc(s.name)})</small></button>`;}
+ }));
+ $("hits").innerHTML=h||"<small>Sin resultados.</small>";
+};
+// ---- descargas ----
+async function toXlsx(M){
+ const X=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+ const L=k=>{let s="";while(k>0){const m=(k-1)%26;s=String.fromCharCode(65+m)+s;k=Math.floor((k-1)/26);}return s;};
+ const n=M.head.length,rows=[],merges=[];let R=0;
+ const S={title:1,meta:2,head:3,sec:4,cell:5,code:6,name:7,pend:8,ext:9,rev:10,done:11,sub:12,tot:13};
+ const line=cells=>{R++;rows.push(`<row r="${R}">`+cells.map((c,i)=>{const ref=L(i+1)+R;if(c.v===undefined||c.v==="")return`<c r="${ref}" s="${c.s}"/>`;return typeof c.v==="number"?`<c r="${ref}" s="${c.s}"><v>${c.v}</v></c>`:`<c r="${ref}" s="${c.s}" t="inlineStr"><is><t xml:space="preserve">${X(c.v)}</t></is></c>`;}).join("")+"</row>");return R;};
+ const span=(r,a,b)=>merges.push(`<mergeCell ref="${L(a)}${r}:${L(b)}${r}"/>`);
+ const wide=(v,s)=>Array.from({length:n},(_,i)=>({v:i===0?v:"",s}));
+ const count=(label,r,s)=>[{v:label,s},{v:"",s},...r.byMonth.map(c=>({v:c,s})),{v:r.total+" en "+r.eq+" equipos",s},{v:"",s},{v:"",s}];
+ let r=line(wide(M.title,S.title));span(r,1,n);
+ r=line(wide(M.meta,S.meta));span(r,1,n);
+ line([]);
+ line(M.head.map(h=>({v:h,s:S.head})));
+ for(const x of M.rows){
+  if(x.sv){r=line(wide(x.sv,S.sec));span(r,1,n);}
+  else if(x.sub!==undefined){r=line(count("Pendientes de "+x.sub,x,S.sub));span(r,1,2);span(r,n-2,n);}
+  else line([{v:x.code,s:S.code},{v:x.name,s:S.name},...x.cells.map(t=>({v:t,s:S[cellCls(t)]||S.cell})),{v:x.f1,s:S.cell},{v:x.f2,s:S.cell},{v:x.f3,s:S.cell}]);
+ }
+ r=line(count("Total pendientes",M,S.tot));span(r,1,2);span(r,n-2,n);
+ const widths=[15,38,...M.ms.map(()=>9),9,8,22];
+ const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("");
+ const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const sheet=`${H}<worksheet ${NS}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols><sheetData>${rows.join("")}</sheetData><mergeCells count="${merges.length}">${merges.join("")}</mergeCells><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+ const xf=(f,fl,b,h)=>`<xf numFmtId="0" fontId="${f}" fillId="${fl}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center" wrapText="1"/></xf>`;
+ const fills=["E9EEF0","D9E2E5","92D050","00B0F0","FF9D9D","FFF9B0","F2F6F7"].map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join("");
+ const styles=`${H}<styleSheet ${NS}><fonts count="3"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14">${[xf(0,0,0,"left"),xf(2,0,0,"center"),xf(0,0,0,"center"),xf(1,2,1,"center"),xf(1,3,1,"left"),xf(0,0,1,"center"),xf(1,0,1,"center"),xf(0,0,1,"left"),xf(1,4,1,"center"),xf(1,5,1,"center"),xf(1,6,1,"center"),xf(0,7,1,"center"),xf(1,8,1,"center"),xf(1,2,1,"center")].join("")}</cellXfs></styleSheet>`;
+ const RT="http://schemas.openxmlformats.org/officeDocument/2006/relationships",RP="http://schemas.openxmlformats.org/package/2006/relationships";
+ const z=new JSZip();
+ z.file("[Content_Types].xml",`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+ z.file("_rels/.rels",`${H}<Relationships xmlns="${RP}"><Relationship Id="rId1" Type="${RT}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+ z.file("xl/workbook.xml",`${H}<workbook ${NS} xmlns:r="${RT}"><sheets><sheet name="Cronograma" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Cronograma!$4:$4</definedName></definedNames></workbook>`);
+ z.file("xl/_rels/workbook.xml.rels",`${H}<Relationships xmlns="${RP}"><Relationship Id="rId1" Type="${RT}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RT}/styles" Target="styles.xml"/></Relationships>`);
+ z.file("xl/styles.xml",styles);
+ z.file("xl/worksheets/sheet1.xml",sheet);
+ return await z.generateAsync({type:"arraybuffer",compression:"DEFLATE"});
+}
+async function toPdf(M){
+ // PDF generado directamente en el navegador (sin librerías externas): A4 vertical, Helvetica
+ const MM=72/25.4,PW=210*MM,PH=297*MM,mg=8*MM,FS=6.5,LH=FS*1.3,pad=1.2*MM;
+ const cx=document.createElement("canvas").getContext("2d");
+ const tw=(s,b,fs)=>{cx.font=(b?"bold ":"")+(fs||FS)+"px Arial, Helvetica, sans-serif";return cx.measureText(s).width;};
+ const win={"—":151,"–":150,"“":147,"”":148,"‘":145,"’":146,"•":149,"…":133};
+ const e8=s=>String(s).replace(/[^\x20-\x7E\xA0-\xFF]/g,c=>win[c]?String.fromCharCode(win[c]):"?").replace(/([\\()])/g,"\\$1");
+ const wrap=(s,w,b,fs)=>{s=String(s).replace(/✓ ?/g,"");const out=[];for(const para of s.split("\n")){let line="";for(const word of para.split(" ")){const t=line?line+" "+word:word;if(tw(t,b,fs)<=w){line=t;continue;}if(line)out.push(line);line=word;while(tw(line,b,fs)>w&&line.length>1){let k=line.length-1;while(k>1&&tw(line.slice(0,k),b,fs)>w)k--;out.push(line.slice(0,k));line=line.slice(k);}}out.push(line);}return out;};
+ const nM=M.ms.length,n=M.head.length,fw=(nM<=6?15:11)*MM,free=PW-2*mg-(23+24)*MM-2*fw;
+ const mw=Math.min(16*MM,(free-38*MM)/nM),nw=free-mw*nM;
+ const widths=[23*MM,nw,...M.ms.map(()=>mw),fw,fw,24*MM],xs=[];
+ let acc=mg;widths.forEach(w=>{xs.push(acc);acc+=w;});
+ const pages=[[]];let y=mg;
+ const op=s=>pages[pages.length-1].push(s),f2=v=>v.toFixed(2);
+ const rgb=h=>[0,2,4].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(" ");
+ const text=(s,x,yb,b,fs)=>op(`BT /${b?"F2":"F1"} ${fs||FS} Tf 0 g ${f2(x)} ${f2(PH-yb)} Td (${e8(s)}) Tj ET`);
+ const layout=cells=>{const c=cells.map(k=>{const w=xs[k.c1]+widths[k.c1]-xs[k.c0];return{...k,w,x:xs[k.c0],lines:wrap(k.text,w-2*(k.p!==undefined?k.p:pad),k.b)};});return{c,h:Math.max(...c.map(k=>k.lines.length))*LH+2*pad};};
+ const draw=p=>{for(const k of p.c){
+  if(k.fill)op(`${rgb(k.fill)} rg ${f2(k.x)} ${f2(PH-y-p.h)} ${f2(k.w)} ${f2(p.h)} re f`);
+  op(`0.2 w 0.27 0.27 0.27 RG ${f2(k.x)} ${f2(PH-y-p.h)} ${f2(k.w)} ${f2(p.h)} re S`);
+  k.lines.forEach((ln,i)=>{const lw=tw(ln,k.b);const x=k.al==="l"?k.x+pad:k.al==="r"?k.x+k.w-pad-lw:k.x+(k.w-lw)/2;text(ln,x,y+(p.h-k.lines.length*LH)/2+i*LH+LH*0.8,k.b);});}};
+ const fit=(h,i)=>tw(h,1)<=widths[i]-2*pad-1?h:({"Calibración":"Calib.","Ejecutado":"Ejec."}[h]||h.slice(0,3));
+ const headCells=M.head.map((h,i)=>({c0:i,c1:i,text:fit(h,i),fill:"E9EEF0",b:1,al:"c"}));
+ const row=cells=>{let p=layout(cells);if(y+p.h>PH-mg-8){pages.push([]);y=mg;const hp=layout(headCells);draw(hp);y+=hp.h;p=layout(cells);}draw(p);y+=p.h;};
+ const ctr=(s,fs,b,yb)=>text(s,(PW-tw(s,b,fs))/2,yb,b,fs);
+ ctr(M.title,12,1,y+10);y+=20;
+ for(const ln of wrap(M.meta,PW-2*mg,0,8.5)){ctr(ln,8.5,0,y);y+=11;}
+ y+=6;
+ {const hp=layout(headCells);draw(hp);y+=hp.h;}
+ const totals=(label,r,fill)=>[{c0:0,c1:1,text:label,fill,b:1,al:"r"},...r.byMonth.map((c,i)=>({c0:2+i,c1:2+i,text:String(c),fill,b:1,al:"c"})),{c0:n-3,c1:n-1,text:r.total+" en "+r.eq+" equipos",fill,b:1,al:"c"}];
+ for(const r of M.rows){
+  if(r.sv)row([{c0:0,c1:n-1,text:r.sv,fill:"D9E2E5",b:1,al:"l"}]);
+  else if(r.sub!==undefined)row(totals("Pendientes de "+r.sub,r,"F4F7F8"));
+  else row([{c0:0,c1:0,text:r.code,b:1,al:"c"},{c0:1,c1:1,text:r.name,al:"l"},...r.cells.map((t,i)=>({c0:2+i,c1:2+i,text:t,fill:FILL[cellCls(t)],al:"c",p:0.4*MM})),{c0:n-3,c1:n-3,text:r.f1,al:"c"},{c0:n-2,c1:n-2,text:r.f2,al:"c"},{c0:n-1,c1:n-1,text:r.f3,al:"c"}]);
+ }
+ row(totals("Total pendientes",M,"E9EEF0"));
+ const N=pages.length;
+ pages.forEach((pg,i)=>{const s=`Página ${i+1} de ${N}`;pg.push(`BT /F1 6 Tf 0 g ${f2((PW-tw(s,0,6))/2)} ${f2(mg/2)} Td (${e8(s)}) Tj ET`);});
+ const objs=["","<</Type/Catalog/Pages 2 0 R>>","","<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>","<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>"];
+ const kids=[];
+ pages.forEach((pg,i)=>{const pn=5+2*i,s=pg.join("\n");kids.push(pn+" 0 R");
+  objs[pn]=`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${f2(PW)} ${f2(PH)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${pn+1} 0 R>>`;
+  objs[pn+1]=`<</Length ${s.length}>>\nstream\n${s}\nendstream`;});
+ objs[2]=`<</Type/Pages/Count ${N}/Kids[${kids.join(" ")}]>>`;
+ let pdf="%PDF-1.4\n";const off=[];
+ for(let i=1;i<objs.length;i++){off[i]=pdf.length;pdf+=`${i} 0 obj\n${objs[i]}\nendobj\n`;}
+ const xr=pdf.length;
+ pdf+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size ${objs.length}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+ return Uint8Array.from(pdf,c=>c.charCodeAt(0)).buffer;
+}
+async function dl(kind){
+ const M=model();
+ if(!DL)return;
+ if(!M.rows.length){$("dmsg").textContent="No hay filas para descargar.";return;}
+ $("dmsg").textContent="Preparando el archivo…";
+ try{
+  const data=kind==="x"?await toXlsx(M):await toPdf(M);
+  const res=await DL.save({filename:M.file+(kind==="x"?".xlsx":".pdf"),data});
+  $("dmsg").innerHTML=res&&res.url?`Listo. Si no empezó la descarga, <a href="${res.url}" download="${esc(res.filename)}">haga clic aquí para guardarlo</a>.`:"Listo.";
+ }catch(e){
+  if(e&&e.code==="declined"){$("dmsg").textContent="Descarga cancelada.";return;}
+  if(kind==="p"){$("dmsg").textContent="No pude generar el PDF directamente ("+((e&&e.message)||"error")+"). Se abre la impresión: elija «Guardar como PDF» como destino.";setTimeout(()=>window.print(),400);}
+  else $("dmsg").textContent="No se pudo descargar el Excel: "+((e&&e.message)||"error desconocido");
+ }
+}
+$("dx").onclick=()=>dl("x");$("dp").onclick=()=>dl("p");$("print").onclick=()=>window.print();
+DL={save:async({filename,data})=>{const url=URL.createObjectURL(new Blob([data],{type:/\.pdf$/.test(filename)?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();return{status:"saved",url,filename};}};
+if(window.claude&&claude.use)claude.use("downloads").then(d=>{if(d)DL=d;}).catch(()=>{});
+// ---- archivo ----
+async function openBuf(buf){
+ $("err").innerHTML="";$("opts").hidden=true;$("out").innerHTML="";CACHE={};
+ $("st").textContent="Abriendo el archivo…";
+ try{
+  BK=await openBook(buf);
+  const vis=BK.sheets.filter(s=>s.visible);
+  const sh=$("sheet");
+  sh.innerHTML=vis.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join("");
+  const pref=vis.find(s=>/^\s*20\d\d\s*$/.test(s.name))||vis[0];
+  if(pref)sh.value=pref.name;
+  sh.hidden=vis.length<2;sh.onchange=load;
+  await load();
+ }catch(err){$("st").textContent="";$("err").innerHTML=`<div class="err">No pude leer el archivo. Verifique que sea un .xlsx (Libro de Excel).</div>`;}
+}
+$("file").onchange=async e=>{const f=e.target.files[0];if(f)openBuf(await f.arrayBuffer());};
+// ---- SharePoint (opcional): se activa cuando TI completa estos tres datos ----
+const SP={clientId:"",tenant:"",fileUrl:""};
+$("spb").hidden=!SP.clientId;
+$("spb").onclick=async()=>{
+ try{
+  $("st").textContent="Conectando con SharePoint…";
+  await lib("https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js");
+  const app=new msal.PublicClientApplication({auth:{clientId:SP.clientId,authority:"https://login.microsoftonline.com/"+SP.tenant,redirectUri:location.origin+location.pathname},cache:{cacheLocation:"sessionStorage"}});
+  const scopes=["Files.Read.All"];
+  let acc=app.getAllAccounts()[0];
+  if(!acc)acc=(await app.loginPopup({scopes})).account;
+  let tk;try{tk=(await app.acquireTokenSilent({scopes,account:acc})).accessToken;}catch(e){tk=(await app.acquireTokenPopup({scopes})).accessToken;}
+  const id="u!"+btoa(SP.fileUrl).replace(/=+$/,"").replace(/\//g,"_").replace(/\+/g,"-");
+  const r=await fetch("https://graph.microsoft.com/v1.0/shares/"+id+"/driveItem/content",{headers:{Authorization:"Bearer "+tk}});
+  if(!r.ok)throw new Error("SharePoint respondió "+r.status);
+  await openBuf(await r.arrayBuffer());
+  $("st").textContent+=" Leído de SharePoint a las "+new Date().toLocaleTimeString("es-CO")+".";
+ }catch(e){$("st").textContent="";$("err").innerHTML=`<div class="err">No pude leer desde SharePoint: ${esc((e&&e.message)||"error")}</div>`;}
+};
+const setAll=(sel,v)=>{document.querySelectorAll(sel).forEach(x=>x.checked=v);render();};
+$("sAll").onclick=()=>setAll(".svc",true);$("sNone").onclick=()=>setAll(".svc",false);
+$("mAll").onclick=()=>setAll(".mon",true);$("mNone").onclick=()=>setAll(".mon",false);
+</script>
+</body>
+</html>
